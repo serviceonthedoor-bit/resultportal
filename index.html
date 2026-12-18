@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Result Portal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1b4b;--violet:#6c3df4;--coral:#ff5d73;--sun:#ffc93c;--teal:#12c2a9;--bg:#f5f2ff;--card:#fff;--mut:#6b6894}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Nunito,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+h1,h2,h3,.brand b{font-family:'Baloo 2',Nunito,sans-serif;margin:0}
+aside{width:250px;background:linear-gradient(170deg,#2b1f7a,#6c3df4 70%,#b23cff);color:#fff;padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:18px}.brand b{font-size:18px;line-height:1.15}
+.logo{width:56px;height:56px;border-radius:16px;background:#fff3;border:2px dashed #fff9;display:grid;place-items:center;font-size:10px;overflow:hidden;flex:none}.logo img{width:100%;height:100%;object-fit:cover}
+nav button{all:unset;cursor:pointer;display:flex;gap:10px;padding:11px 14px;border-radius:14px;width:100%;box-sizing:border-box;font-weight:700;color:#e9e3ff}
+nav button:hover{background:#fff2}nav button.on{background:#fff;color:var(--violet)}
+main{flex:1;padding:24px 30px;min-width:0}
+.hero{display:flex;align-items:center;gap:18px;padding:22px 28px;margin-bottom:22px;border-radius:26px;color:#fff;background:linear-gradient(120deg,#2b1f7a,#6c3df4 55%,#ff5d73);position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;right:-50px;top:-70px;width:240px;height:240px;border-radius:50%;background:#ffc93c55}
+.hero>*{position:relative}.hero .logo{width:76px;height:76px}.hero h2{font-size:28px;line-height:1.1}.hero p{margin:3px 0 0;opacity:.92}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}.top h1{font-size:30px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:6px 13px;border-radius:99px;font-weight:700;font-size:13px;background:#fff;border:2px solid #e4defb}.chip.on{border-color:var(--teal);color:#0a8f7c}.chip.off{border-color:var(--coral);color:#d63a52}
+button.b{font:inherit;font-weight:700;border:0;border-radius:12px;padding:9px 16px;cursor:pointer;background:var(--violet);color:#fff}button.alt{background:var(--sun);color:var(--ink)}button:disabled{opacity:.4}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}.tile{border-radius:22px;padding:16px 20px;color:#fff}.tile b{font:800 36px 'Baloo 2';display:block;line-height:1.1}
+.t1{background:linear-gradient(135deg,#6c3df4,#9a6bff)}.t2{background:linear-gradient(135deg,#ff5d73,#ff8d6b)}.t3{background:linear-gradient(135deg,#12c2a9,#4be0a0)}.t5{background:linear-gradient(135deg,#ffb800,#ff8a00);color:#3a2300}
+.card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 6px 24px #6c3df41a;margin-bottom:20px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+input,select{font:inherit;padding:9px 12px;border-radius:12px;border:2px solid #e4defb;background:#fff;color:var(--ink);width:100%}.tools select{width:auto;min-width:170px}
+.wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{color:var(--mut);font-size:13px;padding:8px;border-bottom:2px solid #eee9ff;white-space:nowrap}.tbl td{padding:8px;border-bottom:1px solid #f0ecff;text-align:center;white-space:nowrap}
+.tbl td.l,.tbl th.l{text-align:left}.tbl td input{width:72px;text-align:center;padding:6px}.tbl td input[type=checkbox]{width:auto}
+.pass{color:#0a7d6c;font-weight:700}.fail{color:#c9264a;font-weight:700}.opt{color:var(--mut);font-style:italic}.empty{text-align:center;color:var(--mut);padding:26px}
+.bar{background:#ece6ff;border-radius:9px;min-width:110px}.bar i{display:block;background:linear-gradient(90deg,#6c3df4,#12c2a9);color:#fff;border-radius:9px;padding:1px 8px;font-style:normal;font-size:12px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:99px;font-weight:700;opacity:0;transition:.3s;pointer-events:none;z-index:99;max-width:92vw;text-align:center}#toast.show{opacity:1}
+#login{position:fixed;inset:0;background:linear-gradient(160deg,#2b1f7a,#6c3df4 60%,#b23cff);display:grid;place-items:center;z-index:20;padding:16px}#login[hidden]{display:none}
+.lbox{background:#fff;border-radius:26px;padding:28px;width:min(400px,100%);display:grid;gap:6px}.lbox .logo{background:#ece6ff;border-color:#b9a6ff;color:var(--violet);margin:0 auto 6px}label{font-weight:700;font-size:13px}.err{color:#c9264a;font-weight:700;min-height:1.2em;margin:0}
+#splash{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;padding:24px;color:#fff;background:linear-gradient(160deg,#2b1f7a,#6c3df4 60%,#b23cff);transition:opacity .6s,visibility .6s}#splash.gone{opacity:0;visibility:hidden}
+#splash .sl{width:104px;height:104px;border-radius:28px;background:#fff2;border:2px dashed #fff8;display:grid;place-items:center;font-size:46px;margin:0 auto 18px;overflow:hidden;animation:bob 2s ease-in-out infinite}#splash .sl img{width:100%;height:100%;object-fit:cover}
+#splash h1{font-size:clamp(26px,5vw,40px);line-height:1.15;margin-bottom:10px}#splash .sn{font:700 18px 'Baloo 2';color:var(--sun)}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@media(max-width:800px){body{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}.brand{width:100%;margin:0}nav{display:flex;flex-wrap:wrap}nav button{width:auto;padding:8px 12px}main{padding:16px}}
+@media print{aside,.chips,.tools,#splash,.noprint{display:none!important}body{display:block}.tile,.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card{box-shadow:none;border:1px solid #ddd}}
+#rcards{display:none}.rcard{padding:18px;border:2px solid #6c3df4;border-radius:14px;margin-bottom:16px;page-break-after:always;break-inside:avoid;color:#000;background:#fff}.rh{display:flex;gap:14px;align-items:center;border-bottom:2px solid #6c3df4;margin-bottom:10px;padding-bottom:8px}.rh img{width:64px;height:64px;object-fit:cover;border-radius:12px}.rh h2{font-size:22px}.rh p{margin:0}
+@media print{body.rc aside,body.rc main{display:none!important}body.rc #rcards{display:block}}
+</style></head><body>
+<div id="splash"><div><div class="sl" id="spl">📘</div><h1>Welcome to the Result Portal</h1><p class="sn" id="spn"></p></div></div>
+<aside><div class="brand"><div class="logo" id="lg">Logo</div><b id="sn">School</b></div><nav id="nav"></nav></aside>
+<main><div class="hero"><div class="logo" id="hl"></div><div><p>Result portal of</p><h2 id="hn"></h2><p id="hd"></p></div></div>
+<div class="top"><h1 id="ttl"></h1><div class="chips"><span class="chip" id="net"></span><span class="chip" id="usr"></span><span class="chip" id="exm"></span><button class="b alt" onclick="logout()">Log out</button></div></div><div id="v"></div></main>
+<div id="login" hidden></div><div id="rcards"></div><div id="toast"></div>
+<script>
+/* SETTINGS: paste your Apps Script /exec URL below. Put logo.png beside this file (optional). */
+const BRAND={name:'PM SHRI SHAHID INDER GIRI GOVT HSS RAMPUR',logo:'logo.png'};
+const DEFAULT_GAS='https://script.google.com/macros/s/AKfycbw9-NIpG-1Vi_n3MuwOXFl9GlegqFDMYZhy8k-VLyKVsuchvweGUQz4YY9yZ-qDPi1_/exec';
+const K='result_portal_v1';
+let S={};try{S=JSON.parse(localStorage[K])||{}}catch(e){}
+let U=null,tab='',CUR=[],ROWS=[];
+const $=id=>document.getElementById(id),h=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const persist=()=>localStorage[K]=JSON.stringify(S),API=()=>S.gas||DEFAULT_GAS;
+function toast(m){const t=$('toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',3200)}
+/* ===== DEMO MODE: sample data in the browser, no Google. To remove later: set DEMO=false (or delete this whole block up to "END DEMO") ===== */
+const DEMO=false;
+const DG=[['A1',91],['A2',81],['B1',71],['B2',61],['C1',51],['C2',41],['D',33],['E1',21],['E2',0]].map(x=>({g:x[0],min:x[1]}));
+const DSUB={Hindi:[80,20],English:[80,20],Maths:[80,20],Science:[70,30],'Social Science':[80,20],Sanskrit:[80,20]};
+const DST=[['1','Aarav Sharma','English'],['2','Diya Verma',''],['3','Rohan Singh','English'],['4','Isha Gupta',''],['5','Kabir Yadav',''],['6','Meera Joshi','']];
+const DEX=['Quarterly 2026-27','Half Yearly 2026-27','Annual 2026-27'],DM={};DST.forEach(s=>Object.keys(DSUB).forEach((n,j)=>{const[tm,pm]=DSUB[n],r=+s[0];if(r==6&&n=='Science')return;let th=Math.min(tm,30+((r*29+j*13)%45)),pr=Math.min(pm,8+((r*7+j*5)%12));if(r==4&&n=='Science')th=20;if(r==2&&n=='Maths'){th=28;pr=8}DM[r+'|'+n]={th,pr}}));
+const dgr=p=>DG.find(x=>p>=x.min)||DG[8],dpass=n=>Math.round(DSUB[n][0]*.33);
+function dcalc(st,ex){let tot=0,max=0,fg=null,pend=false;const subj={};
+ Object.keys(DSUB).forEach(n=>{const[tm,pm]=DSUB[n],opt=n=='English'&&st[2]=='English',m0=DM[st[0]+'|'+n],m=m0&&ex&&ex!=DEX[2]?{th:Math.max(0,m0.th-(ex==DEX[0]?9:4)),pr:m0.pr}:m0,o={opt,max:tm+pm};
+  if(!m){o.empty=1;if(!opt)pend=true}else{const th=m.ab?0:+m.th||0,pr=m.ab?0:+m.pr||0;o.th=th;o.pr=pr;o.t=th+pr;o.ab=!!m.ab;o.pass=!m.ab&&th>=dpass(n);o.grade=dgr(Math.round(o.t/o.max*100)).g;
+   if(!o.pass){o.fg=dgr(th/tm*100);if(!opt&&(!fg||o.fg.min<fg.min))fg=o.fg}if(!opt){tot+=o.t;max+=o.max}}
+  subj[n]=o});
+ const r={subj,tot,max,raw:max?tot/max*100:0};r.pct=Math.round(r.raw);
+ if(pend)r.result='Pending';else if(fg){r.result='Fail';r.grade=fg.g}else{r.result='Pass';r.grade=dgr(r.pct).g}return r}
+function demo(o){
+ if(o.act=='login'){if(o.u=='test'&&o.p=='test1234')return{token:'demo',name:'Test Admin',role:'Admin',admin:true,school:BRAND.name,exam:DEX[2],exams:DEX,status:'Open',grades:DG,entries:Object.keys(DSUB).map(s=>'9|A|'+s),classes:['9|A']};throw new Error('Wrong login. Demo: test / test1234')}
+ if(o.act=='grid')return DST.filter(s=>o.subj in DSUB).map(s=>{const m=DM[s[0]+'|'+o.subj]||{};return{roll:s[0],name:s[1],subject:o.subj,opt:o.subj=='English'&&s[2]=='English',mth:DSUB[o.subj][0],mpr:DSUB[o.subj][1],pass:dpass(o.subj),th:m.th??'',pr:m.pr??'',ab:!!m.ab,locked:false}});
+ if(o.act=='roll'){const s=DST.find(x=>x[0]==o.old);if(DST.some(x=>x[0]==o.nw))throw new Error('Roll '+o.nw+' is already used');Object.keys(DSUB).forEach(n=>{if(DM[o.old+'|'+n]){DM[o.nw+'|'+n]=DM[o.old+'|'+n];delete DM[o.old+'|'+n]}});s[0]=o.nw;return 1}
+ if(o.act=='save'){o.items.forEach(i=>DM[i.roll+'|'+i.subject]={th:i.th,pr:i.pr,ab:i.ab});return o.items.length}
+ if(o.act=='cls'){const rows=DST.map(s=>({roll:s[0],name:s[1],r:dcalc(s)}));rows.filter(x=>x.r.result=='Pass').sort((a,b)=>b.r.pct-a.r.pct||b.r.raw-a.r.raw).forEach((x,i)=>x.r.rank=i+1);return{cols:Object.keys(DSUB),rows}}
+ if(o.act=='dash'){const g={k:'9-A',n:DST.length,Pass:0,Fail:0,Pending:0,gr:{},top:[],subs:{}};DST.forEach(s=>{const r=dcalc(s,o.exam);g[r.result]++;if(r.result!='Pending'){g.ps=(g.ps||0)+r.pct;g.pc=(g.pc||0)+1}if(r.grade)g.gr[r.grade]=(g.gr[r.grade]||0)+1;if(r.result=='Pass')g.top.push({name:s[1],roll:s[0],pct:r.pct,raw:r.raw});Object.entries(r.subj).forEach(([n,x])=>{if(x.t===undefined)return;const q=g.subs[n]=g.subs[n]||{n:0,sum:0,fail:0};q.n++;q.sum+=x.t/x.max*100;if(!x.pass)q.fail++})});g.top=g.top.sort((a,b)=>b.raw-a.raw).slice(0,3);g.avg=g.pc?g.ps/g.pc:0;return[g]}
+ if(o.act=='weak'){const W=[];DST.forEach(s=>Object.entries(dcalc(s,o.exam).subj).forEach(([n,x])=>{if(x.t===undefined)return;const g=x.fg?x.fg.g:x.grade;if(['D','E1','E2'].includes(g))W.push({cls:'9',sec:'A',roll:s[0],name:s[1],subject:n,opt:x.opt,t:x.t,max:x.max,grade:g})}));return W}
+ if(o.act=='chk')return['Demo mode: data checks only run against the real Google Sheet'];
+ throw new Error('Unknown action')}
+/* ===== END DEMO ===== */
+async function post(o){if(DEMO)return demo(o);const r=await fetch(API(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(r=>r.json());if(r.error)throw new Error(r.error);return r.data}
+const call=(act,o={})=>post({act,token:S.tok,...o}).catch(e=>{if(/Session expired/.test(e.message))logout();throw e});
+const TABS=[['entry','✏️','Marks entry',()=>U.entries.length],['cls','📋','Class result',()=>U.classes.length],['dash','📊','Dashboard',()=>U.admin],['rep','📑','Reports',()=>U.classes.length],['chk','✅','Data check',()=>U.admin]];
+const gradeOf=p=>{for(const x of U.grades)if(p>=x.min)return x.g;return'-'};
+const sel=(id,a,f)=>`<select id="${id}">${a.map(x=>`<option value="${h(x)}">${h(f(x))}</option>`).join('')}</select>`;
+/* ---------- login ---------- */
+function login(){const L=$('login');L.hidden=false;L.innerHTML=`<div class="lbox"><div class="logo">${BRAND.logo?`<img src="${BRAND.logo}" alt="" onerror="this.remove()">`:'Logo'}</div><h2 style="text-align:center">${h(BRAND.name)}</h2><label>User ID</label><input id="lu" autocapitalize="none" value="${h(S.last||'')}"><label>Password</label><input id="lp" type="password" onkeydown="if(event.key=='Enter')doLogin()"><p class="err" id="le"></p>${DEMO?'<p style="color:#6b6894;margin:0">Demo mode. User: <b>test</b> · Password: <b>test1234</b></p>':''}<button class="b" onclick="doLogin()">Sign in</button></div>`;$('lu').focus()}
+async function doLogin(){const e=$('le');if(!DEMO&&(!API()||API().includes('PASTE')))return e.textContent='Set DEFAULT_GAS in index.html first';e.textContent='Signing in…';
+ try{const r=await post({act:'login',u:$('lu').value.trim(),p:$('lp').value});S.tok=r.token;S.user=r;S.last=$('lu').value.trim();persist();start(r)}catch(x){e.textContent=x.message=='Failed to fetch'?'Cannot reach the server. Check the URL and internet':x.message}}
+function logout(){delete S.tok;delete S.user;persist();U=null;$('login').hidden=false;login()}
+function start(r){U=r;$('login').hidden=true;tab='';render()}
+/* ---------- shell ---------- */
+function render(){if(!U)return;const T=TABS.filter(t=>t[3]());if(!T.some(t=>t[0]==tab))tab=T[0][0];
+ $('sn').textContent=$('hn').textContent=U.school||BRAND.name;$('lg').innerHTML=$('hl').innerHTML=BRAND.logo?`<img src="${BRAND.logo}" alt="" onerror="this.remove()">`:'';
+ $('hd').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+(U.exam||'');
+ $('nav').innerHTML=T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]} ${t[2]}</button>`).join('');$('ttl').textContent=T.find(t=>t[0]==tab)[2];
+ $('usr').textContent=U.name+' ('+U.role+')';$('exm').textContent=(U.exam||'No exam')+' · '+(U.status||'?');chips();
+ ({entry:vEntry,cls:vCls,dash:vDash,rep:vRep,chk:vChk})[tab]()}
+const chips=()=>{const n=navigator.onLine;$('net').className='chip '+(n?'on':'off');$('net').textContent=n?'● Online':'● Offline'};
+addEventListener('online',chips);addEventListener('offline',chips);
+/* ---------- marks entry ---------- */
+function vEntry(){$('v').innerHTML=`<div class="card"><div class="tools">${sel('pick',U.entries,x=>x.split('|').join(' · '))}<button class="b" onclick="loadGrid()">Open</button><button class="b alt" id="sv" style="display:none" onclick="saveM()">💾 Save marks</button><button class="b alt" onclick="$('xf').click()">📥 Upload Excel</button><input id="xf" type="file" accept=".xlsx,.xls,.csv" hidden onchange="upX(this.files[0]);this.value=''"></div><div id="g"><div class="empty">Choose a class and subject, then press Open.</div></div></div>`}
+async function loadGrid(){try{CUR=$('pick').value.split('|');ROWS=await call('grid',{cls:CUR[0],sec:CUR[1],subj:CUR[2]});
+ $('g').innerHTML=ROWS.length?`<div class="wrap"><table class="tbl"><tr><th>Roll</th><th class="l">Student</th><th class="l">Subject</th><th>TH</th><th>PR</th><th>AB</th><th>Total</th><th>%</th><th>Grade</th><th>Result</th></tr>`+ROWS.map((r,i)=>`<tr id="r${i}"><td><input class="rl" value="${h(r.roll)}" title="Edit to change roll number" onchange="setRoll(${i},this)"></td><td class="l">${h(r.name)}</td><td class="l">${h(r.subject)}${r.opt?' <span class="opt">(optional)</span>':''}</td>
+ <td><input class="th" type="number" min="0" max="${r.mth}" value="${r.th}" placeholder="/${r.mth}" oninput="calc(${i})" onkeydown="nx(event,'.th',${i})" ${r.locked?'disabled':''}></td>
+ <td>${r.mpr?`<input class="pr" type="number" min="0" max="${r.mpr}" value="${r.pr}" placeholder="/${r.mpr}" oninput="calc(${i})" onkeydown="nx(event,'.pr',${i})" ${r.locked?'disabled':''}>`:'–'}</td>
+ <td><input type="checkbox" class="ab" ${r.ab?'checked':''} onchange="calc(${i})"></td><td class="t"></td><td class="pc"></td><td class="g"></td><td class="rs"></td></tr>`).join('')+'</table></div>':'<div class="empty">No students take this subject.</div>';
+ ROWS.forEach((_,i)=>calc(i));$('sv').style.display=ROWS.length?'':'none'}catch(e){toast(e.message)}}
+function nx(e,c,i){if(e.key!='Enter')return;const n=document.querySelector('#r'+(i+1)+' '+c);if(n){e.preventDefault();n.focus();n.select()}}
+function calc(i){const r=ROWS[i],tr=$('r'+i),ab=tr.querySelector('.ab').checked,a=tr.querySelector('.th').value,b=(tr.querySelector('.pr')||{}).value,set=(c,v,k)=>{const e=tr.querySelector(c);e.textContent=v;e.className=c.slice(1)+(k?' '+k:'')};
+ if(a===''&&!ab){['.t','.pc','.g','.rs'].forEach(c=>set(c,''));return}
+ const th=ab?0:+a,pr=ab?0:+b||0,t=th+pr,pc=Math.round(t/(r.mth+r.mpr)*100),ok=!ab&&th>=r.pass;
+ set('.t',ab?'AB':t);set('.pc',pc+'%');set('.g',gradeOf(pc));set('.rs',ok?'Pass':ab?'Fail (AB)':'Fail (TH)',ok?'pass':'fail')}
+async function saveM(){try{const items=[];ROWS.forEach((r,i)=>{const tr=$('r'+i),th=tr.querySelector('.th').value,ab=tr.querySelector('.ab').checked;if(th!==''||ab)items.push({roll:r.roll,subject:r.subject,th,pr:(tr.querySelector('.pr')||{}).value||0,ab})});
+ const n=await call('save',{cls:CUR[0],sec:CUR[1],subj:CUR[2],items});toast('Saved '+n+' rows')}catch(e){toast(e.message)}}
+/* ---------- class result ---------- */
+function vCls(){$('v').innerHTML=`<div class="card"><div class="tools">${sel('pc',U.classes,x=>'Class '+x.replace('|',' '))}<button class="b" onclick="loadCls()">Show</button><button class="b alt noprint" onclick="window.print()">Print</button><button class="b alt noprint" onclick="rcard()">All report cards</button></div><div id="g"><div class="empty">Choose a class and press Show.</div></div></div>`}
+async function loadCls(){try{const[c,s]=$('pc').value.split('|'),d=(CLS={c,s,d:await call('cls',{cls:c,sec:s})}).d,n=k=>d.rows.filter(x=>x.r.result==k).length;
+ let o=`<div class="tiles"><div class="tile t1"><b>${d.rows.length}</b>Students</div><div class="tile t3"><b>${n('Pass')}</b>Pass</div><div class="tile t2"><b>${n('Fail')}</b>Fail</div><div class="tile t5"><b>${n('Pending')}</b>Pending entry</div></div>`;
+ o+=`<div class="wrap"><table class="tbl"><tr><th>Roll</th><th class="l">Student</th>${d.cols.map(x=>`<th>${h(x)}</th>`).join('')}<th>Total</th><th>%</th><th>Grade</th><th>Result</th><th>Rank</th><th class="noprint"></th></tr>`;
+ d.rows.forEach(x=>{const r=x.r;o+=`<tr><td>${h(x.roll)}</td><td class="l">${h(x.name)}</td>`+d.cols.map(c=>{const s=r.subj[c];if(!s)return'<td>–</td>';if(s.err)return'<td class="fail">?</td>';if(s.empty)return'<td class="opt">…</td>';
+  return`<td class="${s.opt?'opt':s.pass?'':'fail'}">${s.ab?'AB':s.t}<br><small>${s.fg?s.fg.g:s.grade}</small></td>`}).join('')+`<td>${r.tot}/${r.max}</td><td>${r.result=='Pending'?'':r.pct+'%'}</td><td>${r.grade||''}</td><td class="${r.result=='Pass'?'pass':r.result=='Fail'?'fail':'opt'}">${r.result}</td><td>${r.rank||''}</td><td class="noprint"><button class="b alt" onclick="rcard('${h(x.roll)}')">🖨</button></td></tr>`});
+ $('g').innerHTML=o+'</table></div>'}catch(e){toast(e.message)}}
+/* ---------- dashboard & checks ---------- */
+let EX='';
+const exSel=fn=>`<select id="ex" onchange="EX=this.value;${fn}()">${(U.exams||[U.exam]).map(x=>`<option ${x==(EX||U.exam)?'selected':''}>${h(x)}</option>`).join('')}</select>`,
+ pp=x=>x.Pass+x.Fail?Math.round(x.Pass/(x.Pass+x.Fail)*100):0,
+ tb=R=>`<div class="wrap"><table class="tbl"><tr>${R[0].map(x=>`<th>${h(x)}</th>`).join('')}</tr>${R.slice(1).map(r=>`<tr>${r.map(x=>`<td>${h(x)}</td>`).join('')}</tr>`).join('')}</table></div>`,
+ bars=d=>`<div style="display:flex;gap:16px;align-items:flex-end;overflow-x:auto;padding-top:8px">${d.map(x=>{const p=pp(x),a=Math.round(x.avg||0);return`<div style="text-align:center;min-width:70px"><div style="display:flex;gap:4px;align-items:flex-end;height:160px;justify-content:center"><div title="Pass ${p}%" style="width:24px;height:${p*1.6}px;background:linear-gradient(#9a6bff,#6c3df4);border-radius:6px 6px 0 0"></div><div title="Average ${a}%" style="width:24px;height:${a*1.6}px;background:linear-gradient(#4be0a0,#12c2a9);border-radius:6px 6px 0 0"></div></div><small><b>${h(x.k)}</b><br>${p}% · ${a}%</small></div>`}).join('')}</div><p class="opt">🟣 Pass %  &nbsp; 🟢 Average %</p>`;
+async function vDash(){$('v').innerHTML='<div class="empty">Loading…</div>';try{const d=await call('dash',{exam:EX||U.exam}),s=k=>d.reduce((a,x)=>a+x[k],0);
+ $('v').innerHTML=`<div class="tools">${exSel('vDash')}</div><div class="tiles"><div class="tile t1"><b>${s('n')}</b>Students</div><div class="tile t3"><b>${s('Pass')}</b>Pass</div><div class="tile t2"><b>${s('Fail')}</b>Fail</div><div class="tile t5"><b>${s('Pending')}</b>Pending</div></div>
+ <div class="card"><h3>📊 Class-wise pass % and average %</h3>${d.length?bars(d):'<div class="empty">No data for this exam yet.</div>'}</div>
+ <div class="card"><h3>Subject-wise analysis</h3>${tb([['Class','Subject','Average %','Failed'],...d.flatMap(x=>Object.entries(x.subs).map(([n,q])=>[x.k,n,Math.round(q.sum/q.n)+'%',q.fail]))])}</div>`}catch(e){$('v').innerHTML='';toast(e.message)}}
+async function vChk(){$('v').innerHTML='<div class="empty">Checking…</div>';try{const d=await call('chk');$('v').innerHTML=`<div class="card">${d.length?`<h3>${d.length} issue(s) found</h3><ul>${d.map(x=>`<li>${h(x)}</li>`).join('')}</ul>`:'<div class="empty">✔ No issues found</div>'}</div>`}catch(e){$('v').innerHTML='';toast(e.message)}}
+/* ---------- report cards ---------- */
+let CLS=null,WK=[];
+function rcHtml(x){const r=x.r,{c,s,d}=CLS,L=BRAND.logo?`<img src="${BRAND.logo}" alt="" onerror="this.remove()">`:'';
+ return`<div class="rcard"><div class="rh">${L}<div><h2>${h(U.school||BRAND.name)}</h2><p>Report card · ${h(U.exam||'')}</p></div></div><p><b>${h(x.name)}</b> · Roll ${h(x.roll)} · Class ${h(c)}-${h(s)}</p><table class="tbl"><tr><th class="l">Subject</th><th>TH</th><th>PR</th><th>Total</th><th>Max</th><th>Grade</th><th>Result</th></tr>`+d.cols.map(n=>{const o=r.subj[n];if(!o||o.err)return'';
+ return o.empty?`<tr><td class="l">${h(n)}</td><td colspan="6">—</td></tr>`:`<tr><td class="l">${h(n)}${o.opt?' <i>(optional)</i>':''}</td><td>${o.ab?'AB':o.th}</td><td>${o.ab?'':o.pr}</td><td>${o.t}</td><td>${o.max}</td><td>${o.fg?o.fg.g:o.grade}</td><td class="${o.pass?'pass':'fail'}">${o.pass?'Pass':'Fail'}</td></tr>`}).join('')+`</table><p><b>Total ${r.tot}/${r.max} · ${r.pct}% · Grade ${r.grade||'-'} · Result ${r.result}${r.rank?' · Rank '+r.rank:''}</b></p><p style="margin-top:40px;display:flex;justify-content:space-between"><span>Class Teacher</span><span>Principal</span></p></div>`}
+function rcard(roll){if(!CLS)return;$('rcards').innerHTML=CLS.d.rows.filter(x=>roll===undefined||String(x.roll)===String(roll)).map(rcHtml).join('');document.body.classList.add('rc');setTimeout(()=>{window.print();document.body.classList.remove('rc')},150)}
+/* ---------- roll edit & Excel upload ---------- */
+async function setRoll(i,el){const r=ROWS[i],nv=el.value.trim();if(!nv||nv==r.roll){el.value=r.roll;return}
+ try{await call('roll',{cls:CUR[0],sec:CUR[1],old:r.roll,nw:nv,name:r.name});r.roll=nv;toast('Roll number updated for '+r.name)}catch(e){el.value=r.roll;toast(e.message)}}
+function upX(f){if(!f||!ROWS.length)return toast('Open a class and subject first');if(!window.XLSX)return toast('Excel library not loaded');
+ f.arrayBuffer().then(b=>{const w=XLSX.read(b),L=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:''}),g=(o,k)=>{const x=Object.keys(o).find(y=>k.test(y.trim().toLowerCase()));return x?o[x]:''};let n=0;
+ L.forEach(o=>{const i=ROWS.findIndex(r=>String(r.roll)==String(g(o,/^roll/)).trim());if(i<0)return;const tr=$('r'+i),p=tr.querySelector('.pr');
+  tr.querySelector('.th').value=g(o,/^(th|theory)/);if(p)p.value=g(o,/^(pr|practical)/);tr.querySelector('.ab').checked=/^(ab|absent|y|yes|1)$/i.test(String(g(o,/^(ab|status)/)).trim());calc(i);n++});
+ toast(n+' rows filled from Excel. Check them, then press Save.')})}
+/* ---------- Reports ---------- */
+const RT=[['sum','Summary result (all classes)'],['top','Toppers (top 3 per class)'],['weak','D, E1, E2 list (all classes)'],['cmp','Exam comparison']];let RTYPE='sum',CSV=[];
+function vRep(){const T=RT.filter(x=>U.admin||x[0]=='weak');if(!T.some(x=>x[0]==RTYPE))RTYPE=T[0][0];
+ $('v').innerHTML=`<div class="card"><div class="tools">${exSel('loadRep')}<select id="rt" onchange="RTYPE=this.value;loadRep()">${T.map(x=>`<option value="${x[0]}" ${x[0]==RTYPE?'selected':''}>${x[1]}</option>`).join('')}</select><button class="b alt noprint" onclick="window.print()">Print</button><button class="b alt noprint" onclick="csv()">Download CSV</button></div><div id="g"></div></div>`;loadRep()}
+async function loadRep(){const ex=EX||U.exam,g=$('g');g.innerHTML='<div class="empty">Loading…</div>';CSV=[];
+ try{if(RTYPE=='weak'){WK=await call('weak',{cls:'',exam:ex});return showWeak()}if(RTYPE=='cmp')return cmp();
+ const d=await call('dash',{exam:ex});
+ if(RTYPE=='sum'){CSV=[['Class','Students','Pass','Fail','Pending','Pass %','Average %'],...d.map(x=>[x.k,x.n,x.Pass,x.Fail,x.Pending,pp(x)+'%',Math.round(x.avg||0)+'%'])];g.innerHTML=tb(CSV)}
+ else{CSV=[['Class','Rank','Roll','Student','%'],...d.flatMap(x=>x.top.map((t,i)=>[x.k,i+1,t.roll,t.name,t.pct+'%']))];g.innerHTML=d.map(x=>`<h3 style="margin:14px 0 4px">🏆 Class ${h(x.k)}</h3>`+(x.top.length?x.top.map((t,i)=>`<p style="margin:4px 0">${['🥇','🥈','🥉'][i]} <b>${h(t.name)}</b> · Roll ${h(t.roll)} · ${t.pct}%</p>`).join(''):'<p class="opt">No results yet</p>')).join('')}
+ }catch(e){g.innerHTML='';toast(e.message)}}
+function showWeak(){const f=($('wg')||{}).value||'',L=WK.filter(x=>!f||x.grade==f);CSV=[['Class','Roll','Student','Subject','Marks','Grade'],...L.map(x=>[x.cls+'-'+x.sec,x.roll,x.name,x.subject+(x.opt?' (optional)':''),x.t+'/'+x.max,x.grade])];
+ $('g').innerHTML=`<div class="tools"><select id="wg" onchange="showWeak()"><option value="">D, E1 and E2</option>${['D','E1','E2'].map(x=>`<option ${x==f?'selected':''}>${x}</option>`).join('')}</select><span>${new Set(L.map(x=>x.cls+x.sec+x.roll)).size} students · ${L.length} entries</span></div>`+(L.length?tb(CSV):'<div class="empty">None found.</div>')}
+async function cmp(){const ex=U.exams||[U.exam],D=await Promise.all(ex.map(e=>call('dash',{exam:e}))),ks=[...new Set(D.flatMap(d=>d.map(x=>x.k)))].sort(),f=(v,o)=>v+'%'+(o==null?'':v>o?' ▲'+(v-o):v<o?' ▼'+(o-v):' =');
+ CSV=[['Class',...ex.flatMap(e=>[e+' pass %',e+' avg %'])],...ks.map(k=>{let p0=null,a0=null;return[k,...ex.flatMap((e,i)=>{const x=D[i].find(y=>y.k==k);if(!x||x.Pass+x.Fail==0)return['–','–'];const p=pp(x),a=Math.round(x.avg||0),r=[f(p,p0),f(a,a0)];p0=p;a0=a;return r})]})];
+ $('g').innerHTML='<p class="opt">▲ rise, ▼ fall compared with the previous exam that has results.</p>'+tb(CSV)}
+function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+CSV.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='report.csv';a.click()}
+/* ---------- boot ---------- */
+$('spn').textContent=BRAND.name;if(BRAND.logo)$('spl').innerHTML=`<img src="${BRAND.logo}" alt="" onerror="this.parentNode.textContent='📘'">`;
+setTimeout(()=>{$('splash').classList.add('gone');if(S.tok&&S.user)start(S.user);else login()},1800);
+</script></body></html>
