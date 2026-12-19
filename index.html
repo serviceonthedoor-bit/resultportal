@@ -39,6 +39,7 @@ input,select{font:inherit;padding:9px 12px;border-radius:12px;border:2px solid #
 @media print{aside,.chips,.tools,#splash,.noprint{display:none!important}body{display:block}.tile,.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card{box-shadow:none;border:1px solid #ddd}}
 #rcards{display:none}.rcard{padding:18px;border:2px solid #6c3df4;border-radius:14px;margin-bottom:16px;page-break-after:always;break-inside:avoid;color:#000;background:#fff}.rh{display:flex;gap:14px;align-items:center;border-bottom:2px solid #6c3df4;margin-bottom:10px;padding-bottom:8px}.rh img{width:64px;height:64px;object-fit:cover;border-radius:12px}.rh h2{font-size:22px}.rh p{margin:0}
 @media print{body.rc aside,body.rc main{display:none!important}body.rc #rcards{display:block}}
+tr.over input{border-color:#e5484d;background:#ffe3e7}
 </style></head><body>
 <div id="splash"><div><div class="sl" id="spl">📘</div><h1>Welcome to the Result Portal</h1><p class="sn" id="spn"></p></div></div>
 <aside><div class="brand"><div class="logo" id="lg">Logo</div><b id="sn">School</b></div><nav id="nav"></nav></aside>
@@ -94,7 +95,7 @@ function start(r){U=r;$('login').hidden=true;tab='';render()}
 /* ---------- shell ---------- */
 function render(){if(!U)return;const T=TABS.filter(t=>t[3]());if(!T.some(t=>t[0]==tab))tab=T[0][0];
  $('sn').textContent=$('hn').textContent=U.school||BRAND.name;$('lg').innerHTML=$('hl').innerHTML=BRAND.logo?`<img src="${BRAND.logo}" alt="" onerror="this.remove()">`:'';
- $('hd').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+(U.exam||'');
+ $('hd').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  $('nav').innerHTML=T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]} ${t[2]}</button>`).join('');$('ttl').textContent=T.find(t=>t[0]==tab)[2];
  $('usr').textContent=U.name+' ('+U.role+')';$('exm').textContent=(U.exam||'No exam')+' · '+(U.status||'?');chips();
  ({entry:vEntry,cls:vCls,dash:vDash,rep:vRep,chk:vChk})[tab]()}
@@ -111,10 +112,11 @@ async function loadGrid(){try{CUR=$('pick').value.split('|');ROWS=await call('gr
 function nx(e,c,i){if(e.key!='Enter')return;const n=document.querySelector('#r'+(i+1)+' '+c);if(n){e.preventDefault();n.focus();n.select()}}
 function calc(i){const r=ROWS[i],tr=$('r'+i),ab=tr.querySelector('.ab').checked,a=tr.querySelector('.th').value,b=(tr.querySelector('.pr')||{}).value,set=(c,v,k)=>{const e=tr.querySelector(c);e.textContent=v;e.className=c.slice(1)+(k?' '+k:'')};
  if(a===''&&!ab){['.t','.pc','.g','.rs'].forEach(c=>set(c,''));return}
- const th=ab?0:+a,pr=ab?0:+b||0,t=th+pr,pc=Math.round(t/(r.mth+r.mpr)*100),ok=!ab&&th>=r.pass;
- set('.t',ab?'AB':t);set('.pc',pc+'%');set('.g',gradeOf(pc));set('.rs',ok?'Pass':ab?'Fail (AB)':'Fail (TH)',ok?'pass':'fail')}
-async function saveM(){try{const items=[];ROWS.forEach((r,i)=>{const tr=$('r'+i),th=tr.querySelector('.th').value,ab=tr.querySelector('.ab').checked;if(th!==''||ab)items.push({roll:r.roll,subject:r.subject,th,pr:(tr.querySelector('.pr')||{}).value||0,ab})});
- const n=await call('save',{cls:CUR[0],sec:CUR[1],subj:CUR[2],items});toast('Saved '+n+' rows')}catch(e){toast(e.message)}}
+ const th=ab?0:+a,pr=ab?0:+b||0,t=th+pr,pc=Math.round(t/(r.mth+r.mpr)*100),ok=!ab&&th>=r.pass,over=!ab&&(th<0||th>r.mth||pr<0||pr>r.mpr);
+ tr.classList.toggle('over',over);if(over){['.t','.pc','.g'].forEach(c=>set(c,''));set('.rs','Over max','fail');return}
+ set('.t',ab?'AB':t);set('.pc',pc+'%');set('.g',ok?gradeOf(pc):gradeOf(th/r.mth*100));set('.rs',ok?'Pass':ab?'Fail (AB)':'Fail (TH)',ok?'pass':'fail')}
+async function saveM(){try{if(document.querySelector('tr.over'))throw new Error('Some marks are above the maximum. Fix the red cells first');const items=[];ROWS.forEach((r,i)=>{const tr=$('r'+i),th=tr.querySelector('.th').value,ab=tr.querySelector('.ab').checked;if(th!==''||ab)items.push({roll:r.roll,subject:r.subject,th,pr:(tr.querySelector('.pr')||{}).value||0,ab})});
+ const n=await call('save',{cls:CUR[0],sec:CUR[1],subj:CUR[2],items});for(const k in DC)delete DC[k];toast('Saved '+n+' rows')}catch(e){toast(e.message)}}
 /* ---------- class result ---------- */
 function vCls(){$('v').innerHTML=`<div class="card"><div class="tools">${sel('pc',U.classes,x=>'Class '+x.replace('|',' '))}<button class="b" onclick="loadCls()">Show</button><button class="b alt noprint" onclick="window.print()">Print</button><button class="b alt noprint" onclick="rcard()">All report cards</button></div><div id="g"><div class="empty">Choose a class and press Show.</div></div></div>`}
 async function loadCls(){try{const[c,s]=$('pc').value.split('|'),d=(CLS={c,s,d:await call('cls',{cls:c,sec:s})}).d,n=k=>d.rows.filter(x=>x.r.result==k).length;
@@ -124,12 +126,12 @@ async function loadCls(){try{const[c,s]=$('pc').value.split('|'),d=(CLS={c,s,d:a
   return`<td class="${s.opt?'opt':s.pass?'':'fail'}">${s.ab?'AB':s.t}<br><small>${s.fg?s.fg.g:s.grade}</small></td>`}).join('')+`<td>${r.tot}/${r.max}</td><td>${r.result=='Pending'?'':r.pct+'%'}</td><td>${r.grade||''}</td><td class="${r.result=='Pass'?'pass':r.result=='Fail'?'fail':'opt'}">${r.result}</td><td>${r.rank||''}</td><td class="noprint"><button class="b alt" onclick="rcard('${h(x.roll)}')">🖨</button></td></tr>`});
  $('g').innerHTML=o+'</table></div>'}catch(e){toast(e.message)}}
 /* ---------- dashboard & checks ---------- */
-let EX='';
+let EX='';const DC={},getD=async e=>{const c=DC[e];if(c&&Date.now()-c.t<12e4)return c.v;const v=await call('dash',{exam:e});DC[e]={t:Date.now(),v};return v};
 const exSel=fn=>`<select id="ex" onchange="EX=this.value;${fn}()">${(U.exams||[U.exam]).map(x=>`<option ${x==(EX||U.exam)?'selected':''}>${h(x)}</option>`).join('')}</select>`,
  pp=x=>x.Pass+x.Fail?Math.round(x.Pass/(x.Pass+x.Fail)*100):0,
  tb=R=>`<div class="wrap"><table class="tbl"><tr>${R[0].map(x=>`<th>${h(x)}</th>`).join('')}</tr>${R.slice(1).map(r=>`<tr>${r.map(x=>`<td>${h(x)}</td>`).join('')}</tr>`).join('')}</table></div>`,
  bars=d=>`<div style="display:flex;gap:16px;align-items:flex-end;overflow-x:auto;padding-top:8px">${d.map(x=>{const p=pp(x),a=Math.round(x.avg||0);return`<div style="text-align:center;min-width:70px"><div style="display:flex;gap:4px;align-items:flex-end;height:160px;justify-content:center"><div title="Pass ${p}%" style="width:24px;height:${p*1.6}px;background:linear-gradient(#9a6bff,#6c3df4);border-radius:6px 6px 0 0"></div><div title="Average ${a}%" style="width:24px;height:${a*1.6}px;background:linear-gradient(#4be0a0,#12c2a9);border-radius:6px 6px 0 0"></div></div><small><b>${h(x.k)}</b><br>${p}% · ${a}%</small></div>`}).join('')}</div><p class="opt">🟣 Pass %  &nbsp; 🟢 Average %</p>`;
-async function vDash(){$('v').innerHTML='<div class="empty">Loading…</div>';try{const d=await call('dash',{exam:EX||U.exam}),s=k=>d.reduce((a,x)=>a+x[k],0);
+async function vDash(){$('v').innerHTML='<div class="empty">Loading…</div>';try{const d=await getD(EX||U.exam),s=k=>d.reduce((a,x)=>a+x[k],0);
  $('v').innerHTML=`<div class="tools">${exSel('vDash')}</div><div class="tiles"><div class="tile t1"><b>${s('n')}</b>Students</div><div class="tile t3"><b>${s('Pass')}</b>Pass</div><div class="tile t2"><b>${s('Fail')}</b>Fail</div><div class="tile t5"><b>${s('Pending')}</b>Pending</div></div>
  <div class="card"><h3>📊 Class-wise pass % and average %</h3>${d.length?bars(d):'<div class="empty">No data for this exam yet.</div>'}</div>
  <div class="card"><h3>Subject-wise analysis</h3>${tb([['Class','Subject','Average %','Failed'],...d.flatMap(x=>Object.entries(x.subs).map(([n,q])=>[x.k,n,Math.round(q.sum/q.n)+'%',q.fail]))])}</div>`}catch(e){$('v').innerHTML='';toast(e.message)}}
@@ -142,7 +144,7 @@ function rcHtml(x){const r=x.r,{c,s,d}=CLS,L=BRAND.logo?`<img src="${BRAND.logo}
 function rcard(roll){if(!CLS)return;$('rcards').innerHTML=CLS.d.rows.filter(x=>roll===undefined||String(x.roll)===String(roll)).map(rcHtml).join('');document.body.classList.add('rc');setTimeout(()=>{window.print();document.body.classList.remove('rc')},150)}
 /* ---------- roll edit & Excel upload ---------- */
 async function setRoll(i,el){const r=ROWS[i],nv=el.value.trim();if(!nv||nv==r.roll){el.value=r.roll;return}
- try{await call('roll',{cls:CUR[0],sec:CUR[1],old:r.roll,nw:nv,name:r.name});r.roll=nv;toast('Roll number updated for '+r.name)}catch(e){el.value=r.roll;toast(e.message)}}
+ try{await call('roll',{cls:CUR[0],sec:CUR[1],old:r.roll,nw:nv,name:r.name});r.roll=nv;for(const k in DC)delete DC[k];toast('Roll number updated for '+r.name)}catch(e){el.value=r.roll;toast(e.message)}}
 function upX(f){if(!f||!ROWS.length)return toast('Open a class and subject first');if(!window.XLSX)return toast('Excel library not loaded');
  f.arrayBuffer().then(b=>{const w=XLSX.read(b),L=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:''}),g=(o,k)=>{const x=Object.keys(o).find(y=>k.test(y.trim().toLowerCase()));return x?o[x]:''};let n=0;
  L.forEach(o=>{const i=ROWS.findIndex(r=>String(r.roll)==String(g(o,/^roll/)).trim());if(i<0)return;const tr=$('r'+i),p=tr.querySelector('.pr');
@@ -152,19 +154,19 @@ function upX(f){if(!f||!ROWS.length)return toast('Open a class and subject first
 const RT=[['sum','Summary result (all classes)'],['top','Toppers (top 3 per class)'],['weak','D, E1, E2 list (all classes)'],['cmp','Exam comparison']];let RTYPE='sum',CSV=[];
 function vRep(){const T=RT.filter(x=>U.admin||x[0]=='weak');if(!T.some(x=>x[0]==RTYPE))RTYPE=T[0][0];
  $('v').innerHTML=`<div class="card"><div class="tools">${exSel('loadRep')}<select id="rt" onchange="RTYPE=this.value;loadRep()">${T.map(x=>`<option value="${x[0]}" ${x[0]==RTYPE?'selected':''}>${x[1]}</option>`).join('')}</select><button class="b alt noprint" onclick="window.print()">Print</button><button class="b alt noprint" onclick="csv()">Download CSV</button></div><div id="g"></div></div>`;loadRep()}
-async function loadRep(){const ex=EX||U.exam,g=$('g');g.innerHTML='<div class="empty">Loading…</div>';CSV=[];
+async function loadRep(){const ex=EX||U.exam,g=$('g');if($('ex'))$('ex').style.display=RTYPE=='cmp'?'none':'';g.innerHTML='<div class="empty">Loading…</div>';CSV=[];
  try{if(RTYPE=='weak'){WK=await call('weak',{cls:'',exam:ex});return showWeak()}if(RTYPE=='cmp')return cmp();
- const d=await call('dash',{exam:ex});
+ const d=await getD(ex);
  if(RTYPE=='sum'){CSV=[['Class','Students','Pass','Fail','Pending','Pass %','Average %'],...d.map(x=>[x.k,x.n,x.Pass,x.Fail,x.Pending,pp(x)+'%',Math.round(x.avg||0)+'%'])];g.innerHTML=tb(CSV)}
  else{CSV=[['Class','Rank','Roll','Student','%'],...d.flatMap(x=>x.top.map((t,i)=>[x.k,i+1,t.roll,t.name,t.pct+'%']))];g.innerHTML=d.map(x=>`<h3 style="margin:14px 0 4px">🏆 Class ${h(x.k)}</h3>`+(x.top.length?x.top.map((t,i)=>`<p style="margin:4px 0">${['🥇','🥈','🥉'][i]} <b>${h(t.name)}</b> · Roll ${h(t.roll)} · ${t.pct}%</p>`).join(''):'<p class="opt">No results yet</p>')).join('')}
  }catch(e){g.innerHTML='';toast(e.message)}}
 function showWeak(){const f=($('wg')||{}).value||'',L=WK.filter(x=>!f||x.grade==f);CSV=[['Class','Roll','Student','Subject','Marks','Grade'],...L.map(x=>[x.cls+'-'+x.sec,x.roll,x.name,x.subject+(x.opt?' (optional)':''),x.t+'/'+x.max,x.grade])];
  $('g').innerHTML=`<div class="tools"><select id="wg" onchange="showWeak()"><option value="">D, E1 and E2</option>${['D','E1','E2'].map(x=>`<option ${x==f?'selected':''}>${x}</option>`).join('')}</select><span>${new Set(L.map(x=>x.cls+x.sec+x.roll)).size} students · ${L.length} entries</span></div>`+(L.length?tb(CSV):'<div class="empty">None found.</div>')}
-async function cmp(){const ex=U.exams||[U.exam],D=await Promise.all(ex.map(e=>call('dash',{exam:e}))),ks=[...new Set(D.flatMap(d=>d.map(x=>x.k)))].sort(),f=(v,o)=>v+'%'+(o==null?'':v>o?' ▲'+(v-o):v<o?' ▼'+(o-v):' =');
+async function cmp(){const ex=U.exams||[U.exam],D=await Promise.all(ex.map(e=>getD(e))),ks=[...new Set(D.flatMap(d=>d.map(x=>x.k)))].sort(),f=(v,o)=>v+'%'+(o==null?'':v>o?' ▲'+(v-o):v<o?' ▼'+(o-v):' =');
  CSV=[['Class',...ex.flatMap(e=>[e+' pass %',e+' avg %'])],...ks.map(k=>{let p0=null,a0=null;return[k,...ex.flatMap((e,i)=>{const x=D[i].find(y=>y.k==k);if(!x||x.Pass+x.Fail==0)return['–','–'];const p=pp(x),a=Math.round(x.avg||0),r=[f(p,p0),f(a,a0)];p0=p;a0=a;return r})]})];
  $('g').innerHTML='<p class="opt">▲ rise, ▼ fall compared with the previous exam that has results.</p>'+tb(CSV)}
 function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+CSV.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='report.csv';a.click()}
 /* ---------- boot ---------- */
 $('spn').textContent=BRAND.name;if(BRAND.logo)$('spl').innerHTML=`<img src="${BRAND.logo}" alt="" onerror="this.parentNode.textContent='📘'">`;
-setTimeout(()=>{$('splash').classList.add('gone');if(S.tok&&S.user)start(S.user);else login()},1800);
+setTimeout(()=>{$('splash').classList.add('gone');if(S.tok&&S.user)start(S.user);else login()},900);
 </script></body></html>
