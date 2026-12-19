@@ -49,7 +49,7 @@ tr.over input{border-color:#e5484d;background:#ffe3e7}
 <script>
 /* SETTINGS: paste your Apps Script /exec URL below. Put logo.png beside this file (optional). */
 const BRAND={name:'PM SHRI SHAHID INDER GIRI GOVT HSS RAMPUR',logo:'logo.png'};
-const DEFAULT_GAS='https://script.google.com/macros/s/AKfycbyAaDxMoxEFdgGs9HsaDhrhlwfiO6iLCt3TAJn0l_oQX0nqxCxwzLkDYfAHwO4cQECl/exec';
+const DEFAULT_GAS='https://script.google.com/macros/s/AKfycbzy2lsuRCzId_j0Ne4qHg8upX91b9AO_9E69NClRlhaCiAcpgnz2--YgxFvyLo3CTaP/exec';
 const K='result_portal_v1';
 let S={};try{S=JSON.parse(localStorage[K])||{}}catch(e){}
 let U=null,tab='',CUR=[],ROWS=[];
@@ -83,7 +83,7 @@ function demo(o){
 /* ===== END DEMO ===== */
 async function post(o){if(DEMO)return demo(o);const r=await fetch(API(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(r=>r.json());if(r.error)throw new Error(r.error);return r.data}
 const call=(act,o={})=>post({act,token:S.tok,...o}).catch(e=>{if(/Session expired/.test(e.message))logout();throw e});
-const TABS=[['entry','✏️','Marks entry',()=>U.entries.length],['cls','📋','Class result',()=>U.classes.length],['dash','📊','Dashboard',()=>U.admin],['rep','📑','Reports',()=>U.classes.length],['chk','✅','Data check',()=>U.admin]];
+const TABS=[['entry','✏️','Marks entry',()=>U.entries.length],['cls','📋','Class result',()=>U.classes.length],['dash','📊','Dashboard',()=>U.admin],['rep','📑','Reports',()=>U.classes.length],['chk','✅','Data check',()=>U.admin],['adm','🛠','Admin',()=>U.admin]];
 const gradeOf=p=>{for(const x of U.grades)if(p>=x.min)return x.g;return'-'};
 const sel=(id,a,f)=>`<select id="${id}">${a.map(x=>`<option value="${h(x)}">${h(f(x))}</option>`).join('')}</select>`;
 /* ---------- login ---------- */
@@ -98,16 +98,16 @@ function render(){if(!U)return;const T=TABS.filter(t=>t[3]());if(!T.some(t=>t[0]
  $('hd').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  $('nav').innerHTML=T.map(t=>`<button class="${t[0]==tab?'on':''}" onclick="tab='${t[0]}';render()">${t[1]} ${t[2]}</button>`).join('');$('ttl').textContent=T.find(t=>t[0]==tab)[2];
  $('usr').textContent=U.name+' ('+U.role+')';$('exm').textContent=(U.exam||'No exam')+' · '+(U.status||'?');chips();
- ({entry:vEntry,cls:vCls,dash:vDash,rep:vRep,chk:vChk})[tab]()}
+ ({entry:vEntry,cls:vCls,dash:vDash,rep:vRep,chk:vChk,adm:vAdm})[tab]()}
 const chips=()=>{const n=navigator.onLine;$('net').className='chip '+(n?'on':'off');$('net').textContent=n?'● Online':'● Offline'};
 addEventListener('online',chips);addEventListener('offline',chips);
 /* ---------- marks entry ---------- */
 function vEntry(){$('v').innerHTML=`<div class="card"><div class="tools">${sel('pick',U.entries,x=>x.split('|').join(' · '))}<button class="b" onclick="loadGrid()">Open</button><button class="b alt" id="sv" style="display:none" onclick="saveM()">💾 Save marks</button><button class="b alt" onclick="$('xf').click()">📥 Upload Excel</button><input id="xf" type="file" accept=".xlsx,.xls,.csv" hidden onchange="upX(this.files[0]);this.value=''"></div><div id="g"><div class="empty">Choose a class and subject, then press Open.</div></div></div>`}
 async function loadGrid(){try{CUR=$('pick').value.split('|');ROWS=await call('grid',{cls:CUR[0],sec:CUR[1],subj:CUR[2]});
- $('g').innerHTML=ROWS.length?`<div class="wrap"><table class="tbl"><tr><th>Roll</th><th class="l">Student</th><th class="l">Subject</th><th>TH</th><th>PR</th><th>AB</th><th>Total</th><th>%</th><th>Grade</th><th>Result</th></tr>`+ROWS.map((r,i)=>`<tr id="r${i}"><td><input class="rl" value="${h(r.roll)}" title="Edit to change roll number" onchange="setRoll(${i},this)"></td><td class="l">${h(r.name)}</td><td class="l">${h(r.subject)}${r.opt?' <span class="opt">(optional)</span>':''}</td>
+ $('g').innerHTML=ROWS.length?`<div class="wrap"><table class="tbl"><tr><th>Roll</th><th class="l">Student</th><th class="l">Subject</th><th>TH</th><th>PR</th><th>AB</th><th>Pass TH ≥</th><th>Total</th><th>%</th><th>Grade</th><th>Result</th></tr>`+ROWS.map((r,i)=>`<tr id="r${i}"><td><input class="rl" value="${h(r.roll)}" title="Edit to change roll number" onchange="setRoll(${i},this)"></td><td class="l">${h(r.name)}</td><td class="l">${h(r.subject)}${r.opt?' <span class="opt">(optional)</span>':''}</td>
  <td><input class="th" type="number" min="0" max="${r.mth}" value="${r.th}" placeholder="/${r.mth}" oninput="calc(${i})" onkeydown="nx(event,'.th',${i})" ${r.locked?'disabled':''}></td>
  <td>${r.mpr?`<input class="pr" type="number" min="0" max="${r.mpr}" value="${r.pr}" placeholder="/${r.mpr}" oninput="calc(${i})" onkeydown="nx(event,'.pr',${i})" ${r.locked?'disabled':''}>`:'–'}</td>
- <td><input type="checkbox" class="ab" ${r.ab?'checked':''} onchange="calc(${i})"></td><td class="t"></td><td class="pc"></td><td class="g"></td><td class="rs"></td></tr>`).join('')+'</table></div>':'<div class="empty">No students take this subject.</div>';
+ <td><input type="checkbox" class="ab" ${r.ab?'checked':''} onchange="calc(${i})"></td><td>${r.pass}</td><td class="t"></td><td class="pc"></td><td class="g"></td><td class="rs"></td></tr>`).join('')+'</table></div>':'<div class="empty">No students take this subject.</div>';
  ROWS.forEach((_,i)=>calc(i));$('sv').style.display=ROWS.length?'':'none'}catch(e){toast(e.message)}}
 function nx(e,c,i){if(e.key!='Enter')return;const n=document.querySelector('#r'+(i+1)+' '+c);if(n){e.preventDefault();n.focus();n.select()}}
 function calc(i){const r=ROWS[i],tr=$('r'+i),ab=tr.querySelector('.ab').checked,a=tr.querySelector('.th').value,b=(tr.querySelector('.pr')||{}).value,set=(c,v,k)=>{const e=tr.querySelector(c);e.textContent=v;e.className=c.slice(1)+(k?' '+k:'')};
@@ -166,6 +166,19 @@ async function cmp(){const ex=U.exams||[U.exam],D=await Promise.all(ex.map(e=>ge
  CSV=[['Class',...ex.flatMap(e=>[e+' pass %',e+' avg %'])],...ks.map(k=>{let p0=null,a0=null;return[k,...ex.flatMap((e,i)=>{const x=D[i].find(y=>y.k==k);if(!x||x.Pass+x.Fail==0)return['–','–'];const p=pp(x),a=Math.round(x.avg||0),r=[f(p,p0),f(a,a0)];p0=p;a0=a;return r})]})];
  $('g').innerHTML='<p class="opt">▲ rise, ▼ fall compared with the previous exam that has results.</p>'+tb(CSV)}
 function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+CSV.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='report.csv';a.click()}
+/* ---------- Admin screen ---------- */
+let ADM;const val=id=>$(id).value.trim(),
+ admDo=async(act,o,msg)=>{try{await call(act,o);toast(msg);for(const k in DC)delete DC[k];vAdm()}catch(e){toast(e.message)}},
+ admSet=()=>admDo('aset',{settings:{'Active Exam':val('sa'),'Exam Status':val('ss'),'Exams':val('se')}},'Settings saved'),
+ admUser=()=>admDo('auser',{u:{Username:val('un'),Name:val('uf'),Role:val('ur'),Password:$('up').value}},'User saved'),
+ admEdit=i=>{const u=ADM.users[i];$('un').value=u.Username;$('uf').value=u.Name;$('ur').value=/admin/i.test(u.Role)?'Admin':'Teacher';$('up').value='';$('up').focus();toast('Change the fields. Type a password only if you want to change it. Then press Add / update')},
+ admDel=i=>confirm('Delete '+ADM.users[i].Username+' and their assignments?')&&admDo('udel',{username:ADM.users[i].Username},'User deleted'),
+ admAs=()=>{const c=val('ac').split('|');admDo('aadd',{a:{Username:val('au'),Class:c[0],Section:c[1],Subject:val('as'),Role:val('ar')}},'Assignment added')},
+ admRm=i=>admDo('arm',{row:ADM.assigns[i].row,username:ADM.assigns[i].Username},'Assignment removed');
+async function vAdm(){$('v').innerHTML='<div class="empty">Loading…</div>';try{const a=ADM=await call('adm'),st=a.settings,o=(l,f)=>l.map(x=>`<option value="${h(x)}">${h(f?f(x):x)}</option>`).join('');
+ $('v').innerHTML=`<div class="card"><h3>⚙️ Exam settings</h3><div class="tools"><input id="sa" value="${h(st['Active Exam']||'')}" placeholder="Active exam" style="max-width:230px"><select id="ss">${['Open','Locked','Published'].map(x=>`<option ${x==st['Exam Status']?'selected':''}>${x}</option>`).join('')}</select><input id="se" value="${h(st['Exams']||'')}" placeholder="All exams, comma separated" style="max-width:440px"><button class="b" onclick="admSet()">Save</button></div><p class="opt">Active Exam must be spelled exactly like one of the names in the list. Marks are saved against it.</p></div>
+ <div class="card"><h3>👤 Users</h3><div class="tools"><input id="un" placeholder="User ID" style="max-width:150px"><input id="uf" placeholder="Full name" style="max-width:200px"><select id="ur"><option>Teacher</option><option>Admin</option></select><input id="up" type="password" placeholder="Password (6+ characters)" style="max-width:200px"><button class="b" onclick="admUser()">Add / update</button></div><div class="wrap"><table class="tbl"><tr><th class="l">User ID</th><th class="l">Name</th><th>Role</th><th>Password</th><th></th></tr>${a.users.map((u,i)=>`<tr><td class="l">${h(u.Username)}</td><td class="l">${h(u.Name)}</td><td>${h(u.Role)}</td><td>${u.hasPw?'✔ set':'<span class="fail">none</span>'}</td><td><button class="b alt" onclick="admEdit(${i})">Edit</button> <button class="b" onclick="admDel(${i})">Delete</button></td></tr>`).join('')}</table></div></div>
+ <div class="card"><h3>📌 Who enters what</h3><div class="tools"><select id="au">${o(a.users.map(u=>u.Username))}</select><select id="ac">${o(a.classes,x=>'Class '+x.replace('|',' '))}</select><select id="ar"><option>Subject Teacher</option><option>Class Teacher</option></select><select id="as"><option value="">(no subject: class teacher)</option>${o(a.subjects)}</select><button class="b" onclick="admAs()">Add</button></div><div class="wrap"><table class="tbl"><tr><th class="l">User</th><th>Class</th><th class="l">Subject</th><th>Role</th><th></th></tr>${a.assigns.map((x,i)=>`<tr><td class="l">${h(x.Username)}</td><td>${h(x.Class)}-${h(x.Section)}</td><td class="l">${h(x.Subject)}</td><td>${h(x.Role)}</td><td><button class="b" onclick="admRm(${i})">Remove</button></td></tr>`).join('')||'<tr><td colspan="5" class="opt">No assignments yet</td></tr>'}</table></div></div>`}catch(e){$('v').innerHTML='';toast(e.message)}}
 /* ---------- boot ---------- */
 $('spn').textContent=BRAND.name;if(BRAND.logo)$('spl').innerHTML=`<img src="${BRAND.logo}" alt="" onerror="this.parentNode.textContent='📘'">`;
 setTimeout(()=>{$('splash').classList.add('gone');if(S.tok&&S.user)start(S.user);else login()},900);
