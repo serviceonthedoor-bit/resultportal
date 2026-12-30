@@ -44,7 +44,7 @@ tr.over input{border-color:#e5484d;background:#ffe3e7}
 .po{display:none;font-weight:700;margin:0 0 8px}@media print{.po{display:block}}
 </style>
 <style>#ld{position:fixed;top:0;left:0;right:0;height:5px;z-index:90;display:none;background:#fff3;overflow:hidden}#ld i{display:block;height:100%;width:35%;background:linear-gradient(90deg,#6c3df4,#ffc93c);border-radius:5px;animation:ldm 1s ease-in-out infinite}@keyframes ldm{0%{margin-left:-35%}100%{margin-left:100%}}@media print{#ld{display:none!important}}</style>
-<style>.tbl td input.rl{width:140px}</style>
+<style>.tbl td input.rl{width:140px}.t4{background:linear-gradient(135deg,#3ba7ff,#6c7bff)}</style>
 <style id="pgs"></style></head><body>
 <div id="splash"><div><div class="sl" id="spl">📘</div><h1>Welcome to the Result Portal</h1><p class="sn" id="spn"></p></div></div>
 <aside><div class="brand"><div class="logo" id="lg">Logo</div><b id="sn">School</b></div><nav id="nav"></nav></aside>
@@ -54,7 +54,7 @@ tr.over input{border-color:#e5484d;background:#ffe3e7}
 <script>
 /* SETTINGS: paste your Apps Script /exec URL below. Put logo.png beside this file (optional). */
 const BRAND={name:'PM SHRI SHAHID INDER GIRI GOVT HSS RAMPUR',logo:'logo.png'};
-const DEFAULT_GAS='https://script.google.com/macros/s/AKfycbynBFfRS7bTpbiGwUq3c_WXe6hJKERJQfi9RJBSdJISbOt3W5uoq-Y8Zt9Vyn0-3Brc/exec';
+const DEFAULT_GAS='https://script.google.com/macros/s/AKfycbzE4At5HoVYf0RdfyEPWe54oL6pY92Pe6VMov1mkwL1zeEV-Bk_bs8yb3V97llkgMmM/exec';
 const K='result_portal_v1';
 let S={};try{S=JSON.parse(localStorage[K])||{}}catch(e){}
 let U=null,tab='',CUR=[],ROWS=[];
@@ -131,7 +131,7 @@ async function saveM(){try{if(document.querySelector('tr.over'))throw new Error(
 /* ---------- class result ---------- */
 function vCls(){$('v').innerHTML=`<div class="card"><div class="tools">${sel('pc',U.classes,x=>'Class '+x.replace('|',' '))}<button class="b" onclick="loadCls()">Show</button>${paperSel()}<button class="b alt noprint" onclick="pr()">🖨 Print</button><button class="b alt noprint" onclick="rcard()">All report cards</button></div><div id="g"><div class="empty">Choose a class and press Show.</div></div></div>`}
 async function loadCls(){try{const[c,s]=$('pc').value.split('|'),d=(CLS={c,s,d:await call('cls',{cls:c,sec:s})}).d,n=k=>d.rows.filter(x=>x.r.result==k).length;
- let o=`<div class="tiles"><div class="tile t1"><b>${d.rows.length}</b>Students</div><div class="tile t3"><b>${n('Pass')}</b>Pass</div><div class="tile t2"><b>${n('Fail')}</b>Fail</div><div class="tile t5"><b>${n('Pending')}</b>Pending entry</div></div>`;
+ let o=`<div class="tiles"><div class="tile t1"><b>${d.rows.length}</b>Students</div><div class="tile t3"><b>${n('Pass')}</b>Pass</div><div class="tile t2"><b>${n('Fail')}</b>Fail</div><div class="tile t5"><b>${n('Pending')}</b>Pending entry</div><div class="tile t4"><b>${n('Pass')+n('Fail')?Math.round(n('Pass')/(n('Pass')+n('Fail'))*100)+'%':'–'}</b>Pass %</div></div>`;
  o+=`<div class="wrap"><table class="tbl"><tr><th>Roll</th><th class="l">Student</th>${d.cols.map(x=>`<th>${h(x)}</th>`).join('')}<th>Total</th><th>%</th><th>Grade</th><th>Result</th><th>Rank</th><th class="noprint"></th></tr>`;
  d.rows.forEach(x=>{const r=x.r;o+=`<tr><td>${h(x.roll)}</td><td class="l">${h(x.name)}</td>`+d.cols.map(c=>{const s=r.subj[c];if(!s)return'<td>–</td>';if(s.err)return'<td class="fail">?</td>';if(s.empty)return'<td class="opt">…</td>';
   return`<td class="${s.opt?'opt':s.pass?'':'fail'}">${s.ab?'AB':s.t}<br><small>${s.fg?s.fg.g:s.grade}</small></td>`}).join('')+`<td>${r.tot}/${r.max}</td><td>${r.result=='Pending'?'':r.pct+'%'}</td><td>${r.grade||''}</td><td class="${r.result=='Pass'?'pass':r.result=='Fail'?'fail':'opt'}">${r.result}</td><td>${r.rank||''}</td><td class="noprint"><button class="b alt" onclick="rcard('${h(x.roll)}')">🖨</button></td></tr>`});
@@ -163,11 +163,11 @@ function upX(f){if(!f||!ROWS.length)return toast('Open a class and subject first
  toast(n+' rows filled from Excel. Check them, then press Save.')})}
 /* ---------- Reports ---------- */
 const RT=[['sum','Summary result (all classes)'],['top','Toppers (top 3 per class)'],['weak','D, E1, E2 list (all classes)'],['cmp','Exam comparison'],['subj','Subject-wise teacher results']];let RTYPE='sum',CSV=[];
-function vRep(){const T=RT.filter(x=>U.admin||x[0]=='weak');if(!T.some(x=>x[0]==RTYPE))RTYPE=T[0][0];
+function vRep(){const T=RT.filter(x=>U.admin||x[0]=='weak'||x[0]=='subj');if(!T.some(x=>x[0]==RTYPE))RTYPE=T[0][0];
  $('v').innerHTML=`<div class="card"><div class="tools">${exSel('loadRep')}<select id="rt" onchange="RTYPE=this.value;loadRep()">${T.map(x=>`<option value="${x[0]}" ${x[0]==RTYPE?'selected':''}>${x[1]}</option>`).join('')}</select>${paperSel()}<button class="b alt noprint" onclick="pr()">🖨 Print</button><button class="b alt noprint" onclick="csv()">Download CSV</button></div><div id="g"></div></div>`;loadRep()}
 async function loadRep(){const ex=EX||U.exam,g=$('g');if($('ex'))$('ex').style.display=RTYPE=='cmp'?'none':'';g.innerHTML='<div class="empty">Loading…</div>';CSV=[];
  try{if(RTYPE=='weak'){WK=await call('weak',{cls:'',exam:ex});return showWeak()}if(RTYPE=='cmp')return cmp();
- if(RTYPE=='subj'){const L=await call('subj',{exam:ex}),v=x=>x==null?'–':x+'%';CSV=[['Teacher','Class','Subject','Students','Absent','Passed','Failed','Not entered','Pass %','Average %'],...L.map(x=>[x.teacher,x.cls+'-'+x.sec,x.subject,x.n,x.ab,x.pass,x.fail,x.pend,v(x.pct),v(x.avg)])];g.innerHTML=(L.length?'<p class="opt">Pass % counts students who appeared. Absent and not-entered students are shown separately.</p>':'')+(L.length?tb(CSV):'<div class="empty">No subject-teacher assignments found.</div>');return}
+ if(RTYPE=='subj'){const L=await call('subj',{exam:ex}),v=x=>x==null?'–':x+'%';CSV=[['Teacher','Class','Subject','Enrolled','Absent','Passed','Failed','Not entered','Pass %','Average %'],...L.map(x=>[x.teacher,x.cls+'-'+x.sec,x.subject,x.n,x.ab,x.pass,x.fail,x.pend,v(x.pct),v(x.avg)])];g.innerHTML=(L.length?'<p class="opt">Pass % counts students who appeared. Absent and not-entered students are shown separately.</p>':'')+(L.length?tb(CSV):'<div class="empty">No subject-teacher assignments found.</div>');return}
  const d=await getD(ex);
  if(RTYPE=='sum'){const T={k:'All classes',n:0,Pass:0,Fail:0,Pending:0,ps:0,pc:0};d.forEach(x=>['n','Pass','Fail','Pending','ps','pc'].forEach(k=>T[k]+=x[k]||0));
   const row=x=>[x.k,x.n,x.Pass,x.Fail,x.Pending,pp(x)+'%',(x.Pass+x.Fail?100-pp(x):0)+'%',Math.round(x.avg!==undefined?x.avg:(x.pc?x.ps/x.pc:0))+'%'];
