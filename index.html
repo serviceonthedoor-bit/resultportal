@@ -62,7 +62,7 @@ const $=id=>document.getElementById(id),h=s=>String(s??'').replace(/[&<>"]/g,c=>
 const persist=()=>localStorage[K]=JSON.stringify(S),API=()=>S.gas||DEFAULT_GAS;
 function toast(m){const t=$('toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',3200)}
 /* ===== DEMO MODE: sample data in the browser, no Google. To remove later: set DEMO=false (or delete this whole block up to "END DEMO") ===== */
-const DEMO=true;
+const DEMO=false;
 const DG=[['A1',91],['A2',81],['B1',71],['B2',61],['C1',51],['C2',41],['D',33],['E1',21],['E2',0]].map(x=>({g:x[0],min:x[1]}));
 const DSUB={Hindi:[80,20],English:[80,20],Maths:[80,20],Science:[70,30],'Social Science':[80,20],Sanskrit:[80,20]};
 const DST=[['1','Aarav Sharma','English'],['2','Diya Verma',''],['3','Rohan Singh','English'],['4','Isha Gupta',''],['5','Kabir Yadav',''],['6','Meera Joshi','']];
